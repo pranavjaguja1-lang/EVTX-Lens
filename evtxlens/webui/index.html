@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EVTX Lens — local event log explorer</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="logo">◈</span>
+    <div>
+      <h1>EVTX Lens</h1>
+      <p>deterministic · offline · localhost</p>
+    </div>
+  </div>
+  <div class="statusbar">
+    <button class="btn small primary" id="upload-shortcut" title="Choose an .evtx file to index locally">Upload EVTX</button>
+    <span class="pill" id="pill-events">0 events</span>
+    <span class="pill" id="pill-files">0 files</span>
+    <span class="pill" id="pill-ai">AI checking…</span>
+    <span class="pill ok">no outbound traffic</span>
+  </div>
+</header>
+
+<nav class="tabs" id="tabs">
+  <button class="tab active" data-view="overview">Overview</button>
+  <button class="tab" data-view="search">Search</button>
+  <button class="tab" data-view="eventid">Event ID</button>
+  <button class="tab" data-view="rules">Rules</button>
+  <button class="tab" data-view="files">Files</button>
+</nav>
+
+<main>
+  <!-- ============================================================ OVERVIEW -->
+  <section class="view active" id="view-overview">
+    <div class="grid two">
+      <div class="card">
+        <div class="card-head">
+          <h2>Ingest EVTX</h2>
+          <span class="hint">files are read locally and hashed</span>
+        </div>
+        <div id="dropzone" class="dropzone">
+          <strong>Drop a .evtx file here</strong>
+          <span>or</span>
+          <label class="btn primary">
+            Choose file
+            <input type="file" id="file-input" accept=".evtx" hidden>
+          </label>
+          <div class="pathrow">
+            <input id="path-input" type="text" placeholder="C:\cases\Security.evtx  (must be under data\)">
+            <button class="btn" id="path-ingest">Ingest path</button>
+          </div>
+          <p class="tiny">Only explicit paths inside <code>data/</code> are accepted by the web host. Nothing is uploaded anywhere.</p>
+        </div>
+        <div id="ingest-result" class="ingest-result hidden"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>Corpus</h2></div>
+        <div class="statgrid">
+          <div class="stat"><span id="stat-events">0</span><label>events</label></div>
+          <div class="stat"><span id="stat-hosts">0</span><label>hosts</label></div>
+          <div class="stat"><span id="stat-users">0</span><label>users</label></div>
+          <div class="stat"><span id="stat-ips">0</span><label>source IPs</label></div>
+          <div class="stat"><span id="stat-ids">0</span><label>event IDs</label></div>
+          <div class="stat"><span id="stat-size">0</span><label>index size</label></div>
+        </div>
+        <p class="range" id="stat-range">no data yet</p>
+      </div>
+    </div>
+
+    <div class="grid two">
+      <div class="card">
+        <div class="card-head">
+          <h2>Top event IDs</h2>
+          <span class="hint">click to open the explorer</span>
+        </div>
+        <table class="table compact" id="top-eventids">
+          <thead><tr><th>ID</th><th>Action</th><th>Category</th><th class="num">Count</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>Severity mix</h2></div>
+        <div id="severity-bars" class="bars"></div>
+        <div class="card-head mt"><h2>Timeline</h2></div>
+        <div id="timeline" class="timeline"></div>
+      </div>
+    </div>
+
+    <div class="grid two">
+      <div class="card">
+        <div class="card-head"><h2>Top users</h2></div>
+        <div class="list" id="top-users"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>Top source IPs</h2></div>
+        <div class="list" id="top-ips"></div>
+      </div>
+    </div>
+
+    <div class="card ai-card">
+      <div class="card-head">
+        <h2>Local AI <span class="tag">advisory</span></h2>
+        <span class="hint" id="ai-detail">checking…</span>
+      </div>
+      <div class="ai-row">
+        <input id="ai-question" type="text" placeholder="Ask about this corpus — e.g. summarise authentication failures">
+        <button class="btn primary" id="ai-ask">Analyze</button>
+      </div>
+      <div id="ai-output" class="ai-output hidden"></div>
+    </div>
+  </section>
+
+  <!-- ============================================================== SEARCH -->
+  <section class="view" id="view-search">
+    <div class="card">
+      <div class="card-head">
+        <h2>Search</h2>
+        <span class="hint">field:value · AND / OR / NOT · "quoted text"</span>
+      </div>
+      <form id="search-form" class="searchbar">
+        <input id="search-input" type="text" autocomplete="off"
+               placeholder='event_id:4625 AND src_ip:10.0.0.5'>
+        <select id="search-sort">
+          <option value="ts_desc">newest first</option>
+          <option value="ts_asc">oldest first</option>
+          <option value="severity_desc">severity</option>
+          <option value="event_id">event id</option>
+        </select>
+        <button class="btn" type="button" id="ai-translate" title="Translate plain English into a filter with the local model">Ask AI</button>
+        <button class="btn primary" type="submit">Search</button>
+      </form>
+      <div class="chips" id="search-chips"></div>
+      <div class="searchmeta">
+        <span id="search-count">—</span>
+        <span class="spacer"></span>
+        <a class="btn small" id="export-json" href="/api/export?format=json">Export JSON</a>
+        <a class="btn small" id="export-csv" href="/api/export?format=csv">CSV</a>
+        <a class="btn small" id="export-ndjson" href="/api/export?format=ndjson">NDJSON</a>
+      </div>
+      <table class="table" id="search-results">
+        <thead><tr>
+          <th>Time (UTC)</th><th>ID</th><th>Action</th><th>User</th><th>Source IP</th>
+          <th>Host</th><th>Outcome</th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+      <div class="pager">
+        <button class="btn small" id="prev-page">← Prev</button>
+        <span id="page-label">page 1</span>
+        <button class="btn small" id="next-page">Next →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ EVENT ID -->
+  <section class="view" id="view-eventid">
+    <div class="card">
+      <div class="card-head">
+        <h2>Event ID explorer</h2>
+        <span class="hint">who, from where, and what happened</span>
+      </div>
+      <form id="eventid-form" class="searchbar">
+        <input id="eventid-input" type="number" min="0" placeholder="4625" list="eventid-options" autocomplete="off">
+        <datalist id="eventid-options"></datalist>
+        <button class="btn primary" type="submit">Explore</button>
+      </form>
+      <p class="hint" id="eventid-hint">Upload an .evtx file on the Overview tab, then pick any Event ID below.</p>
+      <div class="chips" id="eventid-chips"></div>
+    </div>
+    <div id="eventid-body" class="hidden">
+      <div class="statgrid wide" id="eventid-stats"></div>
+      <div class="grid two">
+        <div class="card"><div class="card-head"><h2>Usernames</h2></div>
+          <table class="table compact" id="eid-users"><thead><tr><th>User</th><th class="num">Count</th><th>First seen</th><th>Last seen</th></tr></thead><tbody></tbody></table>
+        </div>
+        <div class="card"><div class="card-head"><h2>Source IPs</h2></div>
+          <table class="table compact" id="eid-ips"><thead><tr><th>IP</th><th class="num">Count</th><th>First seen</th><th>Last seen</th></tr></thead><tbody></tbody></table>
+        </div>
+      </div>
+      <div class="grid two">
+        <div class="card"><div class="card-head"><h2>Actions taken</h2></div>
+          <table class="table compact" id="eid-actions"><thead><tr><th>Action</th><th>Outcome</th><th>Category</th><th class="num">Count</th></tr></thead><tbody></tbody></table>
+        </div>
+        <div class="card"><div class="card-head"><h2>Hosts</h2></div>
+          <table class="table compact" id="eid-hosts"><thead><tr><th>Host</th><th class="num">Count</th><th>First seen</th><th>Last seen</th></tr></thead><tbody></tbody></table>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>Related event IDs <span class="hint">same user or source IP, ±15 min</span></h2></div>
+        <div class="list" id="eid-related"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>Events</h2><span class="hint">newest 100</span></div>
+        <table class="table" id="eid-events"><thead><tr><th>Time (UTC)</th><th>ID</th><th>Action</th><th>User</th><th>Source IP</th><th>Host</th></tr></thead><tbody></tbody></table>
+      </div>
+      <div class="card ai-card">
+        <div class="card-head"><h2>Ask the local model about this Event ID</h2><span class="hint">advisory only</span></div>
+        <div class="ai-row">
+          <input id="eid-ai-question" type="text" placeholder="What stands out about these events?">
+          <button class="btn primary" id="eid-ai-ask">Analyze</button>
+        </div>
+        <div id="eid-ai-output" class="ai-output hidden"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =============================================================== RULES -->
+  <section class="view" id="view-rules">
+    <div class="card">
+      <div class="card-head">
+        <h2>Deterministic detections</h2>
+        <span class="hint">rule hits cite exact event uids · no ML</span>
+      </div>
+      <div class="ai-row">
+        <label class="inline">window (minutes)
+          <input id="rules-window" type="number" min="1" max="1440" value="10">
+        </label>
+        <button class="btn primary" id="rules-run">Run rules</button>
+        <span class="hint" id="rules-summary"></span>
+      </div>
+    </div>
+    <div id="rules-list" class="rules-list"></div>
+  </section>
+
+  <!-- =============================================================== FILES -->
+  <section class="view" id="view-files">
+    <div class="card">
+      <div class="card-head"><h2>Ingested files</h2><span class="hint">sha256-addressed, re-ingest is idempotent</span></div>
+      <table class="table" id="files-table">
+        <thead><tr><th>File</th><th>Channel</th><th class="num">Records</th><th class="num">Stored</th><th>SHA-256</th><th>Imported</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<aside class="drawer hidden" id="drawer">
+  <div class="drawer-head">
+    <div>
+      <h2 id="drawer-title">Event</h2>
+      <p id="drawer-sub" class="hint"></p>
+    </div>
+    <button class="iconbtn" id="drawer-close" aria-label="Close">✕</button>
+  </div>
+  <div class="drawer-body" id="drawer-body"></div>
+</aside>
+
+<div id="toast" class="toast hidden"></div>
+
+<script src="/static/app.js"></script>
+</body>
+</html>

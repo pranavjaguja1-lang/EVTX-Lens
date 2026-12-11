@@ -1,0 +1,198 @@
+# evtxlens normalization catalog
+# -----------------------------------------------------------------------------
+# Data, not code. Each entry maps (channel/provider, event_id) to a canonical
+# action, category, outcome and severity, and every entry is covered by tests.
+# Unmapped events are never dropped: they get action=other, category=unknown.
+# -----------------------------------------------------------------------------
+version: 1
+
+# search order matters: first non-empty alias wins
+fields:
+  user:
+    [TargetUserName, UserName, AccountName, SubjectUserName, TargetUser,
+     User, Account]
+  domain: [TargetDomainName, SubjectDomainName, Domain, AccountDomain]
+  src_ip:
+    [IpAddress, ClientAddress, SourceIp, SourceNetworkAddress, RemoteAddress]
+  src_host:
+    [WorkstationName, Workstation, ClientName, SourceHostname, SourceHostName,
+     SourceComputer]
+  logon_type: [LogonType]
+  logon_id: [TargetLogonId, SubjectLogonId, LogonId]
+  process: [NewProcessName, Image, ProcessName, Application, ProcessPath, ImagePath]
+  parent_process: [ParentProcessName, ParentImage, CreatorProcessName]
+  command_line: [CommandLine, ProcessCommandLine, ScriptBlockText, Payload, Command]
+  target: [TargetName, ObjectName, ServiceName, ShareName, TaskName, TargetServerName]
+  status: [SubStatus, Status, ResultCode, FailureReason, ErrorCode, Reason]
+
+logon_types:
+  0: System
+  2: Interactive
+  3: Network
+  4: Batch
+  5: Service
+  6: Proxy
+  7: Unlock
+  8: NetworkCleartext
+  9: NewCredentials
+  10: RemoteInteractive
+  11: CachedInteractive
+  12: CachedRemoteInteractive
+  13: CachedUnlock
+
+status_codes:
+  "0x0": Success
+  "0xC0000064": Unknown user
+  "0xC000006A": Bad password
+  "0xC000006D": Bad user name or password
+  "0xC000006E": Account restriction
+  "0xC000006F": Logon outside allowed hours
+  "0xC0000070": Workstation restriction
+  "0xC0000071": Expired password
+  "0xC0000072": Account disabled
+  "0xC0000133": Clock skew between client and server
+  "0xC000015B": Logon type not granted
+  "0xC0000192": Account not allowed to log on
+  "0xC0000193": Account expired
+  "0xC0000224": Password must change
+  "0xC0000234": Account locked out
+  "0xC0000413": Authentication firewall
+  "0x18": Bad password (Kerberos)
+  "0x12": Account disabled, expired or locked (Kerberos)
+  "0x17": Password expired (Kerberos)
+  "0x25": Clock skew (Kerberos)
+
+# severity: 0 info, 1 low, 2 medium, 3 high, 4 critical
+events:
+  # ---------------------------------------------------------------- Security
+  - {channel: Security, event_id: 1100, action: logging_stopped, action_label: "Event logging service stopped", category: audit, outcome: info, severity: 2}
+  - {channel: Security, event_id: 1101, action: audit_policy_applied, action_label: "Audit policy applied", category: audit, outcome: info, severity: 1}
+  - {channel: Security, event_id: 1102, action: log_cleared, action_label: "Security log cleared", category: audit, outcome: info, severity: 4}
+  - {channel: Security, event_id: 4610, action: auth_package_registered, action_label: "Authentication package registered", category: authentication, outcome: info, severity: 2}
+  - {channel: Security, event_id: 4611, action: auth_package_unregistered, action_label: "Authentication package unregistered", category: authentication, outcome: info, severity: 2}
+  - {channel: Security, event_id: 4614, action: notification_package_loaded, action_label: "Notification package loaded", category: authentication, outcome: info, severity: 2}
+  - {channel: Security, event_id: 4616, action: system_time_changed, action_label: "System time changed", category: system_integrity, outcome: info, severity: 2}
+  - {channel: Security, event_id: 4624, action: logon_granted, action_label: "Logon granted", category: authentication, outcome: success, severity: 1}
+  - {channel: Security, event_id: 4625, action: logon_denied, action_label: "Logon denied", category: authentication, outcome: failure, severity: 3}
+  - {channel: Security, event_id: 4634, action: logoff, action_label: "Logoff", category: authentication, outcome: info, severity: 0}
+  - {channel: Security, event_id: 4647, action: logoff_user_initiated, action_label: "User initiated logoff", category: authentication, outcome: info, severity: 0}
+  - {channel: Security, event_id: 4648, action: explicit_credentials_logon, action_label: "Logon with explicit credentials", category: authentication, outcome: success, severity: 2}
+  - {channel: Security, event_id: 4657, action: registry_value_modified, action_label: "Registry value modified", category: object_access, outcome: info, severity: 1}
+  - {channel: Security, event_id: 4661, action: object_handle_requested, action_label: "Handle to object requested", category: object_access, outcome: info, severity: 0}
+  - {channel: Security, event_id: 4662, action: object_operation, action_label: "Operation on object", category: object_access, outcome: info, severity: 1}
+  - {channel: Security, event_id: 4663, action: object_access, action_label: "Object accessed", category: object_access, outcome: info, severity: 0}
+  - {channel: Security, event_id: 4670, action: permissions_changed, action_label: "Permissions changed", category: object_access, outcome: info, severity: 2}
+  - {channel: Security, event_id: 4672, action: special_privileges_assigned, action_label: "Special privileges assigned", category: privilege, outcome: info, severity: 2}
+  - {channel: Security, event_id: 4673, action: privileged_service_called, action_label: "Privileged service called", category: privilege, outcome: info, severity: 1}
+  - {channel: Security, event_id: 4688, action: process_created, action_label: "Process created", category: process, outcome: info, severity: 1}
+  - {channel: Security, event_id: 4689, action: process_exited, action_label: "Process exited", category: process, outcome: info, severity: 0}
+  - {channel: Security, event_id: 4697, action: service_installed, action_label: "Service installed", category: persistence, outcome: success, severity: 3}
+  - {channel: Security, event_id: 4698, action: scheduled_task_created, action_label: "Scheduled task created", category: persistence, outcome: success, severity: 3}
+  - {channel: Security, event_id: 4699, action: scheduled_task_deleted, action_label: "Scheduled task deleted", category: persistence, outcome: info, severity: 2}
+  - {channel: Security, event_id: 4700, action: scheduled_task_enabled, action_label: "Scheduled task enabled", category: persistence, outcome: info, severity: 2}
+  - {channel: Security, event_id: 4701, action: scheduled_task_disabled, action_label: "Scheduled task disabled", category: persistence, outcome: info, severity: 1}
+  - {channel: Security, event_id: 4702, action: scheduled_task_updated, action_label: "Scheduled task updated", category: persistence, outcome: info, severity: 2}
+  - {channel: Security, event_id: 4719, action: audit_policy_changed, action_label: "Audit policy changed", category: audit, outcome: info, severity: 3}
+  - {channel: Security, event_id: 4720, action: user_account_created, action_label: "User account created", category: account, outcome: success, severity: 3}
+  - {channel: Security, event_id: 4722, action: user_account_enabled, action_label: "User account enabled", category: account, outcome: info, severity: 2}
+  - {channel: Security, event_id: 4723, action: password_change, action_label: "Password change attempted", category: account, outcome: info, severity: 2}
+  - {channel: Security, event_id: 4724, action: password_reset, action_label: "Password reset attempted", category: account, outcome: info, severity: 3}
+  - {channel: Security, event_id: 4725, action: user_account_disabled, action_label: "User account disabled", category: account, outcome: info, severity: 2}
+  - {channel: Security, event_id: 4726, action: user_account_deleted, action_label: "User account deleted", category: account, outcome: info, severity: 3}
+  - {channel: Security, event_id: 4728, action: member_added_global_group, action_label: "Member added to global group", category: account, outcome: success, severity: 3}
+  - {channel: Security, event_id: 4732, action: member_added_local_group, action_label: "Member added to local group", category: account, outcome: success, severity: 3}
+  - {channel: Security, event_id: 4738, action: user_account_changed, action_label: "User account changed", category: account, outcome: info, severity: 2}
+  - {channel: Security, event_id: 4740, action: account_locked, action_label: "Account locked out", category: account, outcome: failure, severity: 3}
+  - {channel: Security, event_id: 4756, action: member_added_universal_group, action_label: "Member added to universal group", category: account, outcome: success, severity: 3}
+  - {channel: Security, event_id: 4767, action: account_unlocked, action_label: "Account unlocked", category: account, outcome: info, severity: 2}
+  - {channel: Security, event_id: 4768, action: kerberos_tgt_requested, action_label: "Kerberos TGT requested", category: authentication, outcome: info, severity: 1}
+  - {channel: Security, event_id: 4769, action: kerberos_ticket_requested, action_label: "Kerberos service ticket requested", category: authentication, outcome: info, severity: 1}
+  - {channel: Security, event_id: 4770, action: kerberos_ticket_renewed, action_label: "Kerberos ticket renewed", category: authentication, outcome: info, severity: 0}
+  - {channel: Security, event_id: 4771, action: kerberos_preauth_failed, action_label: "Kerberos pre-authentication failed", category: authentication, outcome: failure, severity: 3}
+  - {channel: Security, event_id: 4776, action: ntlm_auth, action_label: "NTLM credential validation", category: authentication, outcome: info, severity: 1}
+  - {channel: Security, event_id: 4798, action: user_groups_enumerated, action_label: "User local groups enumerated", category: discovery, outcome: info, severity: 2}
+  - {channel: Security, event_id: 4799, action: group_members_enumerated, action_label: "Group members enumerated", category: discovery, outcome: info, severity: 2}
+  - {channel: Security, event_id: 4825, action: access_denied, action_label: "Access denied", category: object_access, outcome: failure, severity: 2}
+  - {channel: Security, event_id: 4907, action: audit_settings_changed, action_label: "Auditing settings changed", category: audit, outcome: info, severity: 3}
+  - {channel: Security, event_id: 5140, action: network_share_accessed, action_label: "Network share accessed", category: lateral_movement, outcome: success, severity: 1}
+  - {channel: Security, event_id: 5145, action: network_share_file_checked, action_label: "Network share object access checked", category: lateral_movement, outcome: info, severity: 1}
+  - {channel: Security, event_id: 5156, action: connection_allowed, action_label: "Network connection allowed", category: network, outcome: success, severity: 0}
+  - {channel: Security, event_id: 5157, action: connection_blocked, action_label: "Network connection blocked", category: network, outcome: failure, severity: 2}
+
+  # ------------------------------------------------------------------ System
+  - {channel: System, event_id: 104, action: log_cleared, action_label: "Event log cleared", category: audit, outcome: info, severity: 4}
+  - {channel: System, event_id: 1074, action: system_shutdown, action_label: "System shutdown or restart", category: system_integrity, outcome: info, severity: 2}
+  - {channel: System, event_id: 6005, action: log_service_started, action_label: "Event log service started", category: system_integrity, outcome: info, severity: 0}
+  - {channel: System, event_id: 6006, action: log_service_stopped, action_label: "Event log service stopped", category: system_integrity, outcome: info, severity: 0}
+  - {channel: System, event_id: 6008, action: unexpected_shutdown, action_label: "Unexpected system shutdown", category: system_integrity, outcome: info, severity: 2}
+  - {channel: System, event_id: 7031, action: service_terminated, action_label: "Service terminated unexpectedly", category: system_integrity, outcome: failure, severity: 2}
+  - {channel: System, event_id: 7034, action: service_crashed, action_label: "Service crashed", category: system_integrity, outcome: failure, severity: 2}
+  - {channel: System, event_id: 7040, action: service_start_type_changed, action_label: "Service start type changed", category: persistence, outcome: info, severity: 3}
+  - {channel: System, event_id: 7045, action: service_installed, action_label: "Service installed", category: persistence, outcome: success, severity: 3}
+
+  # ------------------------------------------------------------------ Sysmon
+  - {channel: "Microsoft-Windows-Sysmon/Operational", provider: Sysmon, event_id: 1, action: process_created, action_label: "Process created", category: process, outcome: info, severity: 1}
+  - {channel: "Microsoft-Windows-Sysmon/Operational", provider: Sysmon, event_id: 2, action: file_creation_time_changed, action_label: "File creation time changed", category: defense_evasion, outcome: info, severity: 3}
+  - {channel: "Microsoft-Windows-Sysmon/Operational", provider: Sysmon, event_id: 3, action: network_connection, action_label: "Network connection", category: network, outcome: info, severity: 1}
+  - {channel: "Microsoft-Windows-Sysmon/Operational", provider: Sysmon, event_id: 4, action: sysmon_service_state, action_label: "Sysmon service state changed", category: system_integrity, outcome: info, severity: 1}
+  - {channel: "Microsoft-Windows-Sysmon/Operational", provider: Sysmon, event_id: 5, action: process_terminated, action_label: "Process terminated", category: process, outcome: info, severity: 0}
+  - {channel: "Microsoft-Windows-Sysmon/Operational", provider: Sysmon, event_id: 6, action: driver_loaded, action_label: "Driver loaded", category: persistence, outcome: info, severity: 3}
+  - {channel: "Microsoft-Windows-Sysmon/Operational", provider: Sysmon, event_id: 7, action: image_loaded, action_label: "Image loaded", category: process, outcome: info, severity: 1}
+  - {channel: "Microsoft-Windows-Sysmon/Operational", provider: Sysmon, event_id: 8, action: create_remote_thread, action_label: "CreateRemoteThread", category: injection, outcome: info, severity: 4}
+  - {channel: "Microsoft-Windows-Sysmon/Operational", provider: Sysmon, event_id: 9, action: raw_access_read, action_label: "Raw disk access read", category: credential_access, outcome: info, severity: 4}
+  - {channel: "Microsoft-Windows-Sysmon/Operational", provider: Sysmon, event_id: 10, action: process_accessed, action_label: "Process accessed", category: credential_access, outcome: info, severity: 3}
+  - {channel: "Microsoft-Windows-Sysmon/Operational", provider: Sysmon, event_id: 11, action: file_created, action_label: "File created", category: file, outcome: info, severity: 1}
+  - {channel: "Microsoft-Windows-Sysmon/Operational", provider: Sysmon, event_id: 12, action: registry_key_changed, action_label: "Registry object added or deleted", category: persistence, outcome: info, severity: 2}
+  - {channel: "Microsoft-Windows-Sysmon/Operational", provider: Sysmon, event_id: 13, action: registry_value_set, action_label: "Registry value set", category: persistence, outcome: info, severity: 2}
+  - {channel: "Microsoft-Windows-Sysmon/Operational", provider: Sysmon, event_id: 14, action: registry_key_renamed, action_label: "Registry key renamed", category: persistence, outcome: info, severity: 2}
+  - {channel: "Microsoft-Windows-Sysmon/Operational", provider: Sysmon, event_id: 15, action: file_stream_hash, action_label: "File stream created with hash", category: file, outcome: info, severity: 2}
+  - {channel: "Microsoft-Windows-Sysmon/Operational", provider: Sysmon, event_id: 16, action: sysmon_config_changed, action_label: "Sysmon configuration changed", category: defense_evasion, outcome: info, severity: 4}
+  - {channel: "Microsoft-Windows-Sysmon/Operational", provider: Sysmon, event_id: 17, action: pipe_created, action_label: "Named pipe created", category: lateral_movement, outcome: info, severity: 2}
+  - {channel: "Microsoft-Windows-Sysmon/Operational", provider: Sysmon, event_id: 18, action: pipe_connected, action_label: "Named pipe connected", category: lateral_movement, outcome: info, severity: 2}
+  - {channel: "Microsoft-Windows-Sysmon/Operational", provider: Sysmon, event_id: 19, action: wmi_filter_registered, action_label: "WMI filter registered", category: persistence, outcome: info, severity: 4}
+  - {channel: "Microsoft-Windows-Sysmon/Operational", provider: Sysmon, event_id: 20, action: wmi_consumer_registered, action_label: "WMI consumer registered", category: persistence, outcome: info, severity: 4}
+  - {channel: "Microsoft-Windows-Sysmon/Operational", provider: Sysmon, event_id: 21, action: wmi_consumer_bound, action_label: "WMI consumer bound to filter", category: persistence, outcome: info, severity: 4}
+  - {channel: "Microsoft-Windows-Sysmon/Operational", provider: Sysmon, event_id: 22, action: dns_query, action_label: "DNS query", category: network, outcome: info, severity: 1}
+  - {channel: "Microsoft-Windows-Sysmon/Operational", provider: Sysmon, event_id: 23, action: file_deleted_archived, action_label: "File deleted (archived)", category: file, outcome: info, severity: 2}
+  - {channel: "Microsoft-Windows-Sysmon/Operational", provider: Sysmon, event_id: 24, action: clipboard_changed, action_label: "Clipboard changed", category: collection, outcome: info, severity: 2}
+  - {channel: "Microsoft-Windows-Sysmon/Operational", provider: Sysmon, event_id: 25, action: process_tampering, action_label: "Process tampering", category: defense_evasion, outcome: info, severity: 4}
+  - {channel: "Microsoft-Windows-Sysmon/Operational", provider: Sysmon, event_id: 26, action: file_delete_detected, action_label: "File delete detected", category: file, outcome: info, severity: 2}
+  - {channel: "Microsoft-Windows-Sysmon/Operational", provider: Sysmon, event_id: 27, action: file_block_executable, action_label: "File block executable", category: defense_evasion, outcome: info, severity: 3}
+  - {channel: "Microsoft-Windows-Sysmon/Operational", provider: Sysmon, event_id: 255, action: sysmon_error, action_label: "Sysmon error", category: system_integrity, outcome: failure, severity: 1}
+
+  # -------------------------------------------------------------- PowerShell
+  - {provider: PowerShell, event_id: 4103, action: module_logging, action_label: "PowerShell module logging", category: script, outcome: info, severity: 1}
+  - {provider: PowerShell, event_id: 4104, action: script_block, action_label: "PowerShell script block", category: script, outcome: info, severity: 2}
+  - {provider: PowerShell, event_id: 4105, action: script_started, action_label: "PowerShell script started", category: script, outcome: info, severity: 0}
+  - {provider: PowerShell, event_id: 4106, action: script_stopped, action_label: "PowerShell script stopped", category: script, outcome: info, severity: 0}
+  - {provider: PowerShell, event_id: 400, action: engine_started, action_label: "PowerShell engine started", category: script, outcome: info, severity: 0}
+  - {provider: PowerShell, event_id: 403, action: engine_stopped, action_label: "PowerShell engine stopped", category: script, outcome: info, severity: 0}
+
+  # ----------------------------------------------------------- TaskScheduler
+  - {provider: TaskScheduler, event_id: 106, action: scheduled_task_registered, action_label: "Scheduled task registered", category: persistence, outcome: success, severity: 3}
+  - {provider: TaskScheduler, event_id: 140, action: scheduled_task_updated, action_label: "Scheduled task updated", category: persistence, outcome: info, severity: 2}
+  - {provider: TaskScheduler, event_id: 141, action: scheduled_task_deleted, action_label: "Scheduled task deleted", category: persistence, outcome: info, severity: 2}
+  - {provider: TaskScheduler, event_id: 200, action: scheduled_task_started, action_label: "Scheduled task action started", category: execution, outcome: info, severity: 1}
+  - {provider: TaskScheduler, event_id: 201, action: scheduled_task_completed, action_label: "Scheduled task action completed", category: execution, outcome: success, severity: 1}
+
+  # ------------------------------------------------------- Remote desktop
+  - {provider: TerminalServices-LocalSessionManager, event_id: 21, action: rdp_session_logon, action_label: "RDP session logon", category: remote_access, outcome: success, severity: 2}
+  - {provider: TerminalServices-LocalSessionManager, event_id: 22, action: rdp_shell_start, action_label: "RDP shell start", category: remote_access, outcome: info, severity: 1}
+  - {provider: TerminalServices-LocalSessionManager, event_id: 23, action: rdp_session_logoff, action_label: "RDP session logoff", category: remote_access, outcome: info, severity: 1}
+  - {provider: TerminalServices-LocalSessionManager, event_id: 24, action: rdp_session_disconnected, action_label: "RDP session disconnected", category: remote_access, outcome: info, severity: 1}
+  - {provider: TerminalServices-LocalSessionManager, event_id: 25, action: rdp_session_reconnected, action_label: "RDP session reconnected", category: remote_access, outcome: info, severity: 1}
+  - {provider: TerminalServices-LocalSessionManager, event_id: 39, action: rdp_session_started, action_label: "RDP session started", category: remote_access, outcome: success, severity: 2}
+  - {provider: TerminalServices-LocalSessionManager, event_id: 40, action: rdp_session_ended, action_label: "RDP session ended", category: remote_access, outcome: info, severity: 1}
+  - {provider: TerminalServices-RemoteConnectionManager, event_id: 1149, action: rdp_auth, action_label: "RDP user authentication", category: remote_access, outcome: success, severity: 2}
+
+  # ---------------------------------------------------------------- Defender
+  - {provider: Windows Defender, event_id: 1116, action: malware_detected, action_label: "Malware detected", category: security_control, outcome: failure, severity: 4}
+  - {provider: Windows Defender, event_id: 1117, action: malware_action_taken, action_label: "Malware remediation action taken", category: security_control, outcome: success, severity: 3}
+  - {provider: Windows Defender, event_id: 5001, action: realtime_protection_disabled, action_label: "Real-time protection disabled", category: defense_evasion, outcome: info, severity: 4}
+  - {provider: Windows Defender, event_id: 5007, action: defender_config_changed, action_label: "Defender configuration changed", category: defense_evasion, outcome: info, severity: 3}
+
+  # ------------------------------------------------------------- WMI activity
+  - {provider: WMI-Activity, event_id: 5857, action: wmi_provider_started, action_label: "WMI provider started", category: execution, outcome: info, severity: 1}
+  - {provider: WMI-Activity, event_id: 5858, action: wmi_operation_failed, action_label: "WMI operation failed", category: execution, outcome: failure, severity: 2}
+  - {provider: WMI-Activity, event_id: 5860, action: wmi_permanent_subscription, action_label: "WMI permanent subscription registered", category: persistence, outcome: info, severity: 4}
+  - {provider: WMI-Activity, event_id: 5861, action: wmi_permanent_subscription, action_label: "WMI permanent subscription registered", category: persistence, outcome: info, severity: 4}
